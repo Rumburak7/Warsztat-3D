@@ -760,7 +760,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.77</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.78</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -8628,13 +8628,28 @@ function measPick(e) {
   if (!P) return null;
   // v5.58: punkt przyklejony do klocka - jak klocek sie przesunie, punkt jedzie razem z nim
   const rec = { W: P.clone(), id: null, L: null };
-  if (obj && FR.meshes) { const M = FR.meshes.find(q => q.m === obj); if (M) { obj.updateMatrixWorld(); rec.id = M.id; rec.L = obj.worldToLocal(P.clone()); } }
+  if (obj && FR.meshes) { const M = FR.meshes.find(q => q.m === obj); if (M) { obj.updateMatrixWorld(); rec.id = M.id; rec.L = obj.worldToLocal(P.clone()); rec.U = measNorm(obj.geometry, rec.L); } }
   return rec;
+}
+// v5.78: punkt zapisany jako ulamek wymiarow klocka (0..1 w X/Y/Z) - jak klocek sie powieksza/zmniejsza, punkt rozciaga sie razem z nim
+function measNorm(g, L) {
+  if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox, s = new THREE.Vector3().subVectors(b.max, b.min);
+  return new THREE.Vector3(s.x > 1e-6 ? (L.x - b.min.x) / s.x : 0.5, s.y > 1e-6 ? (L.y - b.min.y) / s.y : 0.5, s.z > 1e-6 ? (L.z - b.min.z) / s.z : 0.5);
 }
 function measWorld(rec) {
   if (rec.id && FR.meshes && cur && cur.tpl === 'free') {
     const M = FR.meshes.find(q => q.id === rec.id);
-    if (M) { M.m.updateMatrixWorld(); rec.W = M.m.localToWorld(rec.L.clone()); }
+    if (M) {
+      M.m.updateMatrixWorld();
+      let L = rec.L;
+      if (rec.U) {
+        const g = M.m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+        const b = g.boundingBox, s = new THREE.Vector3().subVectors(b.max, b.min);
+        L = new THREE.Vector3(b.min.x + rec.U.x * s.x, b.min.y + rec.U.y * s.y, b.min.z + rec.U.z * s.z);
+      }
+      rec.W = M.m.localToWorld(L.clone());
+    }
   }
   return rec.W;
 }

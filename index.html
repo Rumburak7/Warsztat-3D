@@ -760,7 +760,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.86</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.87</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -5698,7 +5698,7 @@ function renderFreePanel() {
     if (o.type === 'nfc') {
       h += `<label class="pf"><span>Naklejka NFC</span><select data-k="nfc">${Object.entries(NFC_T).map(([k, P]) => `<option value="${k}"${o.nfc === k ? ' selected' : ''}>${P[3]}</option>`).join('')}</select></label>`;
       h += freeNum('nt', 'Grubość naklejki', o.nt || 0.3, 0.05, false, 'zmierz suwmiarką; kieszonka = grubość + 0,2 mm') + freeNum('ncov', 'Przykrycie nad naklejką', o.ncov || 0.6, 0.2, false, 'min. 0,6 mm (3 warstwy)');
-      h += `<div class="pf full"><button type="button" class="btn sm" data-act="nfcHide" title="Ustawia kieszonkę w klocku pod nią: tuż pod wierzchem, z przykryciem">&#11015; Schowaj w klocek pod spodem</button></div>`;
+      h += `<div class="pf full"><button type="button" class="btn sm primary" style="width:100%;font-weight:700" data-act="nfcHide" title="Ustawia kieszonkę w klocku pod nią: tuż pod wierzchem, z przykryciem">&#11015; Schowaj w klocek pod spodem</button></div>`;
       h += `<div class="pf full"><small id="nfcInfo">${nfcInfo(o)}</small></div>`;
       h += `<div class="pf full"><small>Postaw kieszonkę nad modelem i kliknij „Schowaj w klocek pod spodem”. Potem w Creality Print po pocięciu: suwak warstw na podaną wysokość, prawy klik na „+” i „Pauza”. W czasie pauzy włóż naklejkę i naciśnij na drukarce „Dalej”. Szerokość jest o 0,5 mm większa niż naklejka.</small></div>`;
     }

@@ -760,7 +760,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.84</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.85</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -8691,9 +8691,28 @@ function v3CamSync() {
   v3.cam.position.set(o.t.x + o.dist * s * Math.sin(o.theta), o.t.y + o.dist * Math.cos(o.phi), o.t.z + o.dist * s * Math.cos(o.theta));
   v3.cam.lookAt(o.t); v3.cam.updateMatrixWorld();
 }
+// v5.85: granice sceny (model + stol) - srodek obrotu nie moze "uciec" daleko od modelu
+function v3Bounds() {
+  const box = new THREE.Box3();
+  if (v3.root) v3.root.traverse(m => { if (m.isMesh && m.visible && m !== v3.catcher && !(m.material && m.material.isShadowMaterial)) box.expandByObject(m); });
+  if (box.isEmpty()) box.set(new THREE.Vector3(-130, 0, -130), new THREE.Vector3(130, 100, 130));
+  const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), R = Math.max(sz.x, sz.y, sz.z, 20);
+  return { box, c, R };
+}
+function v3Keep(B) {   // srodek obrotu zostaje w poblizu modelu/stolu, odleglosc kamery w rozsadnych granicach
+  const o = v3.orb; if (!o) return; B = B || v3Bounds();
+  const m = B.R * 0.25 + 10, mn = B.box.min, mx = B.box.max;
+  o.t.set(clamp(o.t.x, mn.x - m, mx.x + m), clamp(o.t.y, mn.y - m, mx.y + m), clamp(o.t.z, mn.z - m, mx.z + m));
+  o.dist = clamp(o.dist, 3, Math.min(4000, B.R * 6 + 150));
+}
 function v3Zoom(e) {
   const o = v3.orb; if (!o) return;
-  const nd = clamp(o.dist * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 3, 4000), k = nd / o.dist;
+  const B = v3Bounds(), out = e.deltaY > 0;
+  const nd = clamp(o.dist * (out ? 1.12 : 1 / 1.12), 3, Math.min(4000, B.R * 6 + 150)), k = nd / o.dist;
+  if (out) {
+    // oddalanie: prosto do tylu, a srodek obrotu wraca powoli do srodka modelu (stare: uciekal od kursora coraz dalej)
+    o.t.lerp(B.c, 0.15); o.dist = nd; v3Keep(B); v3Req(); return;
+  }
   if (k === 1) return;
   // punkt pod kursorem: model / stol, a jak nic - plaszczyzna stolu (y=0)
   let P = null;
@@ -8704,11 +8723,13 @@ function v3Zoom(e) {
     const list = []; if (v3.root) v3.root.traverse(m => { if (m.isMesh && m.visible && m !== v3.catcher && !(m.material && m.material.isShadowMaterial)) list.push(m); });
     const hit = rc.intersectObjects(list, false)[0];
     if (hit) P = hit.point;
-    else { const d = rc.ray.direction; if (Math.abs(d.y) > 1e-4) { const t = -rc.ray.origin.y / d.y; if (t > 0 && t < o.dist * 20) P = rc.ray.origin.clone().addScaledVector(d, t); } }
+    else { const d = rc.ray.direction; if (Math.abs(d.y) > 1e-4) { const t = -rc.ray.origin.y / d.y; if (t > 0 && t < o.dist * 3) P = rc.ray.origin.clone().addScaledVector(d, t); } }
+    // punkt daleko poza modelem/stolem (np. przy horyzoncie) - nie przyblizamy do niego
+    if (P && !B.box.clone().expandByScalar(B.R * 0.25 + 10).containsPoint(P)) P = null;
   } catch (err) { P = null; }
   // kamera i srodek obrotu "sciagaja sie" do punktu P - punkt zostaje pod kursorem
   if (P) o.t.sub(P).multiplyScalar(k).add(P);
-  o.dist = nd; v3Req();
+  o.dist = nd; v3Keep(B); v3Req();
 }
 function v3Focus() {
   if (!v3.orb || !v3.root) return;
@@ -8736,6 +8757,7 @@ function v3Pan(dx, dy) {
   const s = v3.orb.dist * 0.0016; v3.cam.updateMatrixWorld();
   const e = v3.cam.matrixWorld.elements;
   v3.orb.t.add(new THREE.Vector3(e[0], e[1], e[2]).multiplyScalar(-dx * s)).add(new THREE.Vector3(e[4], e[5], e[6]).multiplyScalar(dy * s));
+  v3Keep();
 }
 function v3Resize() { if (!v3.r) return; const el = $('#view'), w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; const sk = w + 'x' + h + 'x' + (window.devicePixelRatio || 1); if (v3.sz === sk) { v3Req(); return; } v3.sz = sk; v3.r.setSize(w, h);   // ten sam rozmiar - nie ustawiaj (czysci obraz = mrugniecie)
   v3.cam.aspect = w / h; v3.cam.updateProjectionMatrix(); v3Req(); }

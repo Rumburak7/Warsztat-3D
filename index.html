@@ -760,7 +760,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.82</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.83</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -2439,32 +2439,37 @@ const TPLS = [
 { id: 'flower', name: 'Podpórka do kwiatów', icon: 'flower',
   desc: 'Pierścień z nóżkami wbijanymi w ziemię - podnosi liście do góry. Pierścień z 2 połówek z zamkiem: zakładasz go dookoła rośliny bez wyjmowania jej z doniczki. Połówki i nóżki drukują się osobno, leżą na stole z odstępem.',
   p: [
-    { k: 'Di', label: 'Średnica w środku', group: 'Pierścień', def: 80, min: 10, max: 230, step: 1, hint: 'ile miejsca na liście / łodygi' },
+    { k: 'shape', label: 'Kształt', group: 'Pierścień', def: 'round', opts: [['round', 'okrągły'], ['oval', 'owalny']] },
+    { k: 'Di', label: 'Średnica w środku', def: 80, min: 10, max: 230, step: 1, hint: 'ile miejsca na liście / łodygi; przy owalu: szerokość (X)' },
+    { k: 'Dj', label: 'Owal: druga średnica (Y)', def: 55, min: 10, max: 230, step: 1, hint: 'tylko przy kształcie „owalny”', show: v => v.shape === 'oval' },
     { k: 's', label: 'Szerokość pierścienia', def: 7, min: 4, max: 20, step: 0.5, hint: 'od środka na zewnątrz; min. ok. 6 mm, żeby zamek i otwory na nóżki były mocne' },
     { k: 't', label: 'Grubość pierścienia', def: 4, min: 2, max: 15, step: 0.5, hint: 'wysokość na stole' },
     { k: 'luz', label: 'Luz zamka', def: 0.15, min: 0.05, max: 0.6, step: 0.05, hint: 'za luźno → mniej, nie wchodzi → więcej' },
     { k: 'n', label: 'Ile nóżek', group: 'Nóżki', def: '4', opts: [['2', '2'], ['4', '4'], ['6', '6']] },
     { k: 'L', label: 'Długość nóżki', def: 120, min: 20, max: 240, step: 5, hint: 'od pierścienia do ziemi + ile wchodzi w ziemię' },
     { k: 'dl', label: 'Grubość nóżki', def: 6, min: 3, max: 15, step: 0.5 },
+    { k: 'hook', label: 'Haczyk na nóżkach', def: 'no', opts: [['no', 'bez haczyka'], ['yes', 'z haczykiem (na sznurek / gałązkę)']] },
+    { k: 'hz', label: 'Haczyk: odległość od pierścienia', def: 20, min: 3, max: 200, step: 1, show: v => v.hook === 'yes' },
     { k: 'luzk', label: 'Luz czopa w pierścieniu', def: 0.1, min: 0, max: 0.5, step: 0.05, hint: '0,1 = wciska się ciasno; 0 = bardzo ciasno' }
   ],
   build(v) {
-    const n = +v.n || 4, warn = [], s = v.s, t = v.t, Ri = v.Di / 2, Ro = Ri + s, c = v.luz, Rm = Ri + s / 2;
+    const n = +v.n || 4, warn = [], s = v.s, t = v.t, c = v.luz, oval = v.shape === 'oval';
+    const Ai = v.Di / 2, Bi = (oval ? v.Dj : v.Di) / 2, Ao = Ai + s, Bo = Bi + s, Am = Ai + s / 2, Bm = Bi + s / 2;
     // --- polowka pierscienia z zamkiem na jaskolczy ogon (ta sama, co w klocku "Rura" z podzialem) ---
     const L2 = clamp(s * 0.6, 1, 12), nk = s * 0.32, hd = s * 0.62, NS = 96;
-    const to = Math.asin(Math.min(0.9, c / 2 / Ro)), ti = Math.asin(Math.min(0.9, c / 2 / Ri));
-    const xo = Ro * Math.cos(to), xi = Ri * Math.cos(ti), xc = (xo + xi) / 2, y0 = c / 2;
+    const to = Math.asin(Math.min(0.9, c / 2 / Bo)), ti = Math.asin(Math.min(0.9, c / 2 / Bi));
+    const xo = Ao * Math.cos(to), xi = Ai * Math.cos(ti), xc = (xo + xi) / 2, y0 = c / 2;
     const P = [[xi, y0], [xc - (nk - c) / 2, y0], [xc - (hd - c) / 2, y0 - L2], [xc + (hd - c) / 2, y0 - L2], [xc + (nk - c) / 2, y0], [xo, y0]];
-    for (let k = 1; k < NS; k++) { const a = to + (Math.PI - 2 * to) * k / NS; P.push([Ro * Math.cos(a), Ro * Math.sin(a)]); }
+    for (let k = 1; k < NS; k++) { const a = to + (Math.PI - 2 * to) * k / NS; P.push([Ao * Math.cos(a), Bo * Math.sin(a)]); }
     P.push([-xo, y0], [-xc - (nk + c) / 2, y0], [-xc - (hd + c) / 2, y0 + L2], [-xc + (hd + c) / 2, y0 + L2], [-xc + (nk + c) / 2, y0], [-xi, y0]);
-    for (let k = 1; k < NS; k++) { const a = Math.PI - ti - (Math.PI - 2 * ti) * k / NS; P.push([Ri * Math.cos(a), Ri * Math.sin(a)]); }
+    for (let k = 1; k < NS; k++) { const a = Math.PI - ti - (Math.PI - 2 * ti) * k / NS; P.push([Ai * Math.cos(a), Bi * Math.sin(a)]); }
     let U = extrudePoly([], P, 0, t);
     // otwory na czopy nozek (z dala od podzialu: katy 45/135... dla 4 nozek)
     const dp = Math.min(v.dl * 0.6, s - 2.4), rh = (Math.max(dp, 1.5) + v.luzk) / 2;
     if (s - 2.4 < 2) warn.push('Pierścień za wąski na otwory nóżek - daj szerokość min. 6 mm.');
     if (s < 5) warn.push('Przy szerokości poniżej 5 mm zamek jest słaby - lepiej 6-7 mm.');
     const holes = [];
-    for (let k = 0; k < n; k++) { const a = (k + 0.5) * 2 * Math.PI / n; if (a > 0 && a < Math.PI) holes.push(G.tube([], Rm * Math.cos(a), Rm * Math.sin(a), -1, t + 1, rh, 0, 32)); }
+    for (let k = 0; k < n; k++) { const a = (k + 0.5) * 2 * Math.PI / n; if (a > 0 && a < Math.PI) holes.push(G.tube([], Am * Math.cos(a), Bm * Math.sin(a), -1, t + 1, rh, 0, 32)); }
     try { U = csgCut(U, holes); } catch (e) { warn.push('Nie udało się wyciąć otworów na nóżki.'); }
     const D = U.map(q => [-q[0], -q[1], q[2]]);
     // --- nozka: osmiokat (plaska scianka - lezy na stole), szpic na dole, czop u gory ---
@@ -2473,20 +2478,31 @@ const TPLS = [
     const R = [oct(0.6, 0), oct(v.dl, tipL), oct(v.dl, v.L), oct(pc, v.L), oct(pc, v.L + t - ch), oct(pc - 2 * ch, v.L + t)], leg = [];
     for (let i = 0; i < R.length - 1; i++) loft(leg, R[i], R[i + 1]);
     capDown(leg, R[0], [0, 0, 0]); capUp(leg, R[R.length - 1], [0, 0, v.L + t]);
+    // haczyk (v5.83): plaski "J" z boku nozki, w kierunku +Y; przy druku lezy na stole razem z nozka (od plaskiej scianki x = -dl/2)
+    if (v.hook === 'yes') {
+      const r0 = v.dl / 2, th = Math.max(2, Math.min(v.dl, 4)), Lh = Math.max(7, v.dl * 1.6), wa = Math.max(2.4, Math.min(4, v.dl * 0.6));
+      const zH = clamp(v.L - v.hz, tipL + Lh + 2, v.L - wa - 1);
+      // L-ksztalt w (y, z): ramie w bok, potem w gore (otwarte do gory - sznurek nie spada)
+      const Q = [[r0 - 0.6, zH], [r0 + Lh, zH], [r0 + Lh, zH + Lh * 0.9], [r0 + Lh - wa, zH + Lh * 0.9], [r0 + Lh - wa, zH + wa], [r0 - 0.6, zH + wa]];
+      const hk = extrudePoly([], Q, -r0, -r0 + th).map(q => [q[2], q[0], q[1]]);
+      for (const q of hk) leg.push(q);
+      if (v.hz > v.L - tipL - Lh - 2) warn.push('Haczyk byłby na szpicu - przesunięty wyżej.');
+    }
     // do druku: nozka lezy wzdluz X na plaskiej sciance
     const lie = leg.map(q => [q[2], q[1], -q[0]]), legsBed = [], legsAsm = [];
     for (let k = 0; k < n; k++) {
-      for (const q of G.toBed(lie)) legsBed.push([q[0], q[1] + k * (v.dl + 5), q[2]]);
-      const a = (k + 0.5) * 2 * Math.PI / n; for (const q of leg) legsAsm.push([q[0] + Rm * Math.cos(a), q[1] + Rm * Math.sin(a), q[2]]);
+      for (const q of G.toBed(lie)) legsBed.push([q[0], q[1] + k * (v.dl + 5 + (v.hook === 'yes' ? Math.max(7, v.dl * 1.6) : 0)), q[2]]);
+      const a = (k + 0.5) * 2 * Math.PI / n, ca = Math.cos(a - Math.PI / 2), sa = Math.sin(a - Math.PI / 2);   // haczyk na zewnatrz
+      for (const q of leg) legsAsm.push([q[0] * ca - q[1] * sa + Am * Math.cos(a), q[0] * sa + q[1] * ca + Bm * Math.sin(a), q[2]]);
     }
     const gap = 10, ringBed = U.concat(D.map(q => [q[0], q[1] - gap, q[2]])), ringAsm = U.concat(D).map(q => [q[0], q[1], q[2] + v.L]);
-    if (2 * Ro > 255) warn.push('Pierścień większy niż stół K2 (260 mm).');
+    if (2 * Math.max(Ao, Bo) > 255) warn.push('Pierścień większy niż stół K2 (260 mm).');
     if (v.L + t > 255) warn.push('Nóżka dłuższa niż stół K2.');
     return { parts: [
         { name: 'Pierścień - 2 połówki (rozsunięte)', file: 'podporka_pierscien_' + Math.round(v.Di), tris: G.toBed(ringBed), asmTris: ringAsm, count: 1, color: COL[0], asm: [[0, 0, 0]] },
         { name: 'Nóżki ×' + n, file: 'podporka_nozki_' + Math.round(v.L), tris: G.toBed(legsBed), asmTris: legsAsm, count: 1, color: COL[4], asm: [[0, 0, 0]] }
       ], warn,
-      info: [['Pierścień', 'wewn. Ø' + f1(v.Di) + ' / zewn. Ø' + f1(2 * Ro) + ' × ' + f1(t) + ' mm'], ['Nóżki', n + ' × ' + f1(v.L) + ' mm, czop Ø' + f1(pc) + ' w otworze Ø' + f1(2 * rh)]],
+      info: [['Pierścień', oval ? 'owal w środku ' + f1(2 * Ai) + ' × ' + f1(2 * Bi) + ' / zewn. ' + f1(2 * Ao) + ' × ' + f1(2 * Bo) + ' × ' + f1(t) + ' mm' : 'wewn. Ø' + f1(v.Di) + ' / zewn. Ø' + f1(2 * Ao) + ' × ' + f1(t) + ' mm'], ['Nóżki', n + ' × ' + f1(v.L) + ' mm, czop Ø' + f1(pc) + ' w otworze Ø' + f1(2 * rh)]],
       bom: ['obie połówki pierścienia są w jednym pliku, rozsunięte o ' + gap + ' mm - nie skleją się na stole', 'nóżki drukuj leżąc (tak jak w pliku) - są mocniejsze niż drukowane na stojąco', 'złożenie: wbij nóżki w ziemię dookoła rośliny, połóż połówki dookoła liści, wsuń zamki z góry, potem wciśnij czopy nóżek od dołu w otwory'] };
   } },
 

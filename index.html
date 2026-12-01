@@ -761,7 +761,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.89</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.90</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -3764,7 +3764,16 @@ const CSG = (() => {
       const out = Math.max(a[0], b[0], c[0]) < hb0[0] - e || Math.min(a[0], b[0], c[0]) > hb1[0] + e || Math.max(a[1], b[1], c[1]) < hb0[1] - e || Math.min(a[1], b[1], c[1]) > hb1[1] + e || Math.max(a[2], b[2], c[2]) < hb0[2] - e || Math.min(a[2], b[2], c[2]) > hb1[2] + e;
       (out ? far : near).push(a, b, c);
     }
-    if (!near.length) return { T: AT, ok: true };
+    if (!near.length) {
+      // v5.90: otwor schowany calkiem w srodku bryly (nie dotyka zadnej sciany, np. kieszonka NFC) - dawniej byl pomijany;
+      // teraz dokladamy jego sciany odwrocone (pusta komora w srodku)
+      const inA = mkInside(AT), hc = [(hb0[0] + hb1[0]) / 2, (hb0[1] + hb1[1]) / 2, (hb0[2] + hb1[2]) / 2];
+      if (inA(hc) && inA(hb0.map((v, k) => v + (hc[k] - v) * 0.02)) && inA(hb1.map((v, k) => v + (hc[k] - v) * 0.02))) {
+        const R = AT.slice(); for (let i = 0; i + 2 < HT.length; i += 3) R.push(HT[i], HT[i + 2], HT[i + 1]);
+        return { T: R, ok: true };
+      }
+      return { T: AT, ok: true };
+    }
     if (maxNear && near.length / 3 > maxNear) return { T: AT, ok: false };
     const inside = mkInside(AT), insideH = mkInside(HT);
     const H = fromTris(HT), hb = build(node(), H.map(P => poly(P.v.map(v => v.slice()), P.p)));

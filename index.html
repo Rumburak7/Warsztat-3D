@@ -762,7 +762,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.95</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.97</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -1046,7 +1046,9 @@ const ICONS = {
 // pcb = plytka modulu [dl, szer], win = okno w pokrywie (pole obrazu + zapas), off = srodek obrazu wzgledem srodka plytki,
 // hole = sruby modulu, inset = srodek otworu od krawedzi plytki, postH = od plytki modulu do wierzchu szybki
 const SCREENS = {
-  tft40e: { name: 'TFT 4" z ESP32 na płytce (ST7796S, 111 × 61) - zmierzony', pcb: [111.11, 61.2], win: [85, 57], off: [0, 0], hole: 'M3', holes: [104.15, 53.3], inset: 3.48, postH: 4.4, espOn: true },   // v5.94: wymiary zmierzone przez Adama (otwory O3,3: wewn. brzegi 100,85 / 50,00 + 3,3)
+  tft40e: { name: 'TFT 4" z ESP32 na płytce (ST7796S, 111 × 61) - zmierzony', pcb: [111.11, 61.2], win: [85, 57], off: [0, 0], hole: 'M3', holes: [104.15, 53.3], inset: 3.48, postH: 4.4, espOn: true,
+    // v5.97: obudowa Adama, ktora pasuje (z pliku TFT 4 Zoll Neu 2) - wstawiana w 'Obudowa TFT zaokraglona' po wybraniu tego ekranu
+    caseDef: { L: 123.3, W: 84, H: 25, t: 2, edge: 'arc', r: 10, winW: 85, winH: 57, cham: 1.6, tftX: -4, tftY: 0, posts: 'yes', tftRot: '0', offX: 3, offY: 0, vents: 5, ventW: 2, ventPos: 11.5, usb: 'l', usbW: 9.6, usbH: 2.3, usbZ: 14.3, usbOff: -0.3 } },   // v5.94: wymiary zmierzone przez Adama (otwory O3,3: wewn. brzegi 100,85 / 50,00 + 3,3)
   tft35: { name: 'TFT 3,5" ILI9488 / ST7796 (SPI)', pcb: [98, 55.5], win: [74.5, 50], off: [3, 0], hole: 'M3', inset: 3, postH: 4.2 },
   tft28: { name: 'TFT 2,8" ILI9341 (SPI)', pcb: [86, 50], win: [58.5, 44], off: [4, 0], hole: 'M3', inset: 3, postH: 3.8 },
   tft24: { name: 'TFT 2,4" ILI9341 (SPI)', pcb: [77, 42.5], win: [50, 37.5], off: [3.5, 0], hole: 'M3', inset: 2.8, postH: 3.6 },
@@ -2798,7 +2800,7 @@ const TPLS = [
     { k: 'tftX', label: 'Ekran - przesunięcie X', def: -4, min: -120, max: 120, step: 0.5, hint: 'albo przeciągnij ekran na rysunku' },
     { k: 'tftY', label: 'Ekran - przesunięcie Y', def: 5, min: -120, max: 120, step: 0.5 },
     { k: 'posts', label: 'Kołki pod moduł ekranu', def: 'yes', opts: [['yes', 'tak'], ['no', 'nie (np. ekran na klej)']] },
-    { k: 'tft', label: 'Moduł ekranu (rozstaw śrub)', def: 'tft28', opts: Object.entries(SCREENS).map(([k, s]) => [k, s.name]), apply: (v) => { const w = v.winW, h = v.winH; tftApply(v); v.winW = w; v.winH = h; }, hint: 'okno zostaje Twoje - zmienia się tylko płytka i kołki', show: (v) => v.posts === 'yes' },
+    { k: 'tft', label: 'Moduł ekranu (rozstaw śrub)', def: 'tft28', opts: Object.entries(SCREENS).map(([k, s]) => [k, s.name]), apply: (v) => { const w = v.winW, h = v.winH; tftApply(v); v.winW = w; v.winH = h; const cd = SCREENS[v.tft] && SCREENS[v.tft].caseDef; if (cd) Object.assign(v, cd); }, hint: 'okno zostaje Twoje - zmienia się tylko płytka i kołki (TFT 4" z ESP32: wstawia się cała sprawdzona obudowa)', show: (v) => v.posts === 'yes' },
     { k: 'tftRot', label: 'Ułożenie modułu', def: '0', opts: [['0', 'poziomo'], ['90', 'pionowo']], show: (v) => v.posts === 'yes' },
     { k: 'offX', label: 'Obraz względem płytki X', def: 4, min: -60, max: 60, step: 0.5, show: (v) => v.posts === 'yes' },
     { k: 'offY', label: 'Obraz względem płytki Y', def: 0, min: -60, max: 60, step: 0.5, show: (v) => v.posts === 'yes' },
@@ -2935,27 +2937,36 @@ const TPLS = [
     const env = ENV.length ? { minWall } : null;
     // konce (dwie sciany): dolna czesc prostokatna (z otworem USB) + gorna w ksztalcie przekroju
     const usbHole = v.usb === 'none' ? null : { o0: W / 2 + v.usbOff - v.usbW / 2, o1: W / 2 + v.usbOff + v.usbW / 2, z0: v.usbZ - v.usbH / 2, z1: v.usbZ + v.usbH / 2 };
-    if (usbHole && (usbHole.z1 > H - r || usbHole.z0 < pl)) warn.push('Otwór USB wychodzi poza płaską część końca pudełka - zmień jego wysokość.');
+    if (usbHole && (usbHole.z1 > H - t - 0.5 || usbHole.z0 < pl)) warn.push('Otwór USB wychodzi poza koniec pudełka - zmień jego wysokość.');
     const topProf = [];
     if (arc) { const N = 24; for (let k = 0; k <= N; k++) { const a = Math.PI / 2 * k / N; topProf.push([r - r * Math.sin(a), H - r + r * Math.cos(a)]); } topProf.reverse(); for (let k = 0; k <= N; k++) { const a = Math.PI / 2 * k / N; topProf.push([W - r + r * Math.sin(a), H - r + r * Math.cos(a)]); } }
     else topProf.push([0, H - r], [r, H], [W - r, H], [W, H - r]);
     const endTop = arc ? topProf.slice(1, -1).concat([[W, H - r], [0, H - r]]) : topProf;
     for (const [e0, e1, hasHole] of [[0, t, v.usb === 'l'], [L - t, L, v.usb === 'r']]) {
-      G.wall(T, 'y', 0, W, e0, e1, 0, H - r + 0.01, hasHole && usbHole ? [usbHole] : []);
-      G.prism(T, arc ? [[0, H - r]].concat(topProf.slice(1, -1)).concat([[W, H - r]]) : endTop, e0, e1);
+      const hh = hasHole && usbHole ? usbHole : null, topP = arc ? [[0, H - r]].concat(topProf.slice(1, -1)).concat([[W, H - r]]) : endTop;
+      G.wall(T, 'y', 0, W, e0, e1, 0, H - r + 0.01, hh ? [{ o0: hh.o0, o1: hh.o1, z0: hh.z0, z1: Math.min(hh.z1, H - r + 0.02) }] : []);
+      if (hh && hh.z1 > H - r) for (const P of minus(topP, { y0: hh.o0, y1: hh.o1, z0: hh.z0, z1: hh.z1 })) G.prism(T, P, e0, e1);   // v5.97: otwor moze wejsc w zaokraglona czesc konca
+      else G.prism(T, topP, e0, e1);
     }
     // --- kolki pod spod (4 wkrety M3 od spodu) - nie moga wyjsc przez zaokraglenie
     const bo = 3.2, bi = 1.35, ins = Math.max(t + bo + 1, 7);
     const bosses = [[ins, ins], [L - ins, ins], [ins, W - ins], [L - ins, W - ins]];
+    // v5.96: kolek z 32 klinow, kazdy siega az do skorupy nad nim (pod lukiem nizej, w srodku wyzej) - caly wierzch
+    // kolka wtapia sie w skorupe, zamiast wisiec w powietrzu tylko jednym brzegiem (drukowany do gory nogami odpadal)
     for (const [bx, by] of bosses) {
-      const top = Math.min(H - t + 0.3, zOut(by - bo) - 0.8, zOut(by + bo) - 0.8);
-      G.tube(T, bx, by, pl, top, bo, bi, 32);
+      const SEG = 32, Pt = (rr, a) => [bx + rr * Math.cos(a), by + rr * Math.sin(a)];
+      for (let k = 0; k < SEG; k++) {
+        const a = k / SEG * Math.PI * 2, b = (k + 1) / SEG * Math.PI * 2;
+        const oa = Pt(bo, a), ob = Pt(bo, b);
+        const top = Math.min(H - t + 0.3, zOut(oa[1]) - 0.6, zOut(ob[1]) - 0.6);
+        G.prismZ(T, [Pt(bi, a), oa, ob, Pt(bi, b)], pl, top);
+      }
     }
     // --- kolki pod modul ekranu (od spodu wierzchu w dol)
     const pst = POST[v.tHole];
     if (v.posts === 'yes' && pst) for (const [hx, hy] of S.holes) G.tube(T, hx, hy, H - t - v.postH, H - t + 0.2, pst[0], pst[1], 32);
     if (v.posts === 'yes') {
-      const m0 = t + 0.5;
+      const m0 = t + 0.05;   // v5.97: ostrzega dopiero, gdy plytka naprawde wchodzi w scianke (obudowa 4" ma 0,1 mm luzu)
       if (S.mx - S.pw / 2 < m0 || S.mx + S.pw / 2 > L - m0 || S.my - S.ph / 2 < m0 || S.my + S.ph / 2 > W - m0) warn.push('Płytka ekranu nie mieści się w pudełku - przesuń ekran albo powiększ pudełko.');
       const hit = bosses.some(([bx, by]) => bx + bo > S.mx - S.pw / 2 && bx - bo < S.mx + S.pw / 2 && by + bo > S.my - S.ph / 2 && by - bo < S.my + S.ph / 2);
       if (hit) warn.push('Kołek wkrętu spodu trafia w płytkę ekranu - przesuń ekran albo powiększ pudełko.');

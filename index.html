@@ -762,7 +762,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.97</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v5.98</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -2957,9 +2957,9 @@ const TPLS = [
       const SEG = 32, Pt = (rr, a) => [bx + rr * Math.cos(a), by + rr * Math.sin(a)];
       for (let k = 0; k < SEG; k++) {
         const a = k / SEG * Math.PI * 2, b = (k + 1) / SEG * Math.PI * 2;
-        const oa = Pt(bo, a), ob = Pt(bo, b);
-        const top = Math.min(H - t + 0.3, zOut(oa[1]) - 0.6, zOut(ob[1]) - 0.6);
-        G.prismZ(T, [Pt(bi, a), oa, ob, Pt(bi, b)], pl, top);
+        const Q = [Pt(bi, a), Pt(bo, a), Pt(bo, b), Pt(bi, b)];
+        const top = Math.min(H - t + 0.3, ...Q.map(q => zOut(q[1]) - 0.6));   // v5.98: wszystkie 4 rogi klina (przy scietym brzegu wychodzil na zewnatrz)
+        G.prismZ(T, Q, pl, top);
       }
     }
     // --- kolki pod modul ekranu (od spodu wierzchu w dol)

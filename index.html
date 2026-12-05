@@ -762,7 +762,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.01</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.02</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -8983,10 +8983,8 @@ function v3Zoom(e) {
   const o = v3.orb; if (!o) return;
   const B = v3Bounds(), out = e.deltaY > 0;
   const nd = clamp(o.dist * (out ? 1.12 : 1 / 1.12), 3, Math.min(4000, B.R * 6 + 150)), k = nd / o.dist;
-  if (out) {
-    // oddalanie: prosto do tylu, a srodek obrotu wraca powoli do srodka modelu (stare: uciekal od kursora coraz dalej)
-    o.t.lerp(B.c, 0.15); o.dist = nd; v3Keep(B); v3Req(); return;
-  }
+  // v6.02: oddalanie tez wzgledem kursora (lustro przyblizania) - punkt pod kursorem stoi w miejscu, obiekt nie ucieka na bok;
+  // przyblizysz i oddalisz w tym samym miejscu = wracasz do tego samego widoku. Srodek obrotu i tak pilnuje v3Keep (blisko modelu).
   if (k === 1) return;
   // punkt pod kursorem: model / stol, a jak nic - plaszczyzna stolu (y=0)
   let P = null;

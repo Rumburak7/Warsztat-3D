@@ -762,7 +762,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.00</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.01</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -3262,6 +3262,8 @@ const TPLS = [
     const Hd = [];
     G.lathe(Hd, ch > 0.05 ? [[Rw + ch, 0], [Ro, 0], [Ro, f], [Rw, f], [Rw, ch]] : [[Rw, 0], [Ro, 0], [Ro, f], [Rw, f]], 128);
     G.box(Hd, -No / 2, wE, 0, No / 2, -(Rw + ch), f);             // przod szyjki
+    { const yw = -(Rw + ch), xi = Math.sqrt(Math.max(0, Ro * Ro - yw * yw)), yR = -Math.sqrt(Math.max(0, Ro * Ro - No * No / 4));   // v6.01: klin miedzy przodem szyjki a kolem (byla szczelina)
+      if (xi < No / 2) for (const s of [-1, 1]) G.prismZ(Hd, [[s * xi, yw], [s * No / 2, yw], [s * No / 2, yR]], 0, f); }
     const SEG = 160;
     for (let k = 0; k < SEG; k++) {                               // scianka kola, bez dolnego kawalka (tam wchodzi szyjka)
       const A1 = k / SEG * 2 * Math.PI, A2 = (k + 1) / SEG * 2 * Math.PI;

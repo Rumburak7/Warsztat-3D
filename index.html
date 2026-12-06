@@ -763,7 +763,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.05</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.06</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -9195,7 +9195,15 @@ function measPick(e) {
   const hits = rc.intersectObjects(v3ModelMeshes(), false).filter(h => !pl || pl.distanceToPoint(h.point) >= -1e-4);
   let P = null, obj = null;
   if (hits.length) {
-    const h = hits[0]; P = h.point.clone(); obj = h.object;
+    let h = hits[0]; P = h.point.clone(); obj = h.object;
+    // v6.06: kilka klockow w tym samym miejscu (np. kolek rowno z sciana klocka) - bierzemy najmniejszy, zeby punkt jechal z kolkiem
+    if (FR.meshes && cur && cur.tpl === 'free') {
+      const vol = (m) => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z); };
+      let bv = vol(obj);
+      const d0 = h.distance;
+      for (const hh of hits) { if (hh.distance - d0 > 0.05) break; if (hh.object !== obj && FR.meshes.some(q => q.m === hh.object) && vol(hh.object) < bv) { obj = hh.object; bv = vol(obj); h = hh; } }
+      P = h.point.clone();
+    }
     // przyciaganie do rogu trojkata, jesli blisko kursora (12 px)
     const g = h.object.geometry, pos = g.attributes.position;
     let best = 12, bp = null;

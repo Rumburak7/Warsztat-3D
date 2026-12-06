@@ -763,7 +763,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.07</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.08</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -9226,6 +9226,12 @@ function measPick(e) {
     const M = FR.meshes.find(q => q.m === obj), o = M && freeObj(M.id);
     if (o) { const u = measToBlock(o, [P.x, -P.z, P.y]); if (u) { rec.id = M.id; rec.u = u; } }
   }
+  // v6.08: szablon (nie wlasny model) - punkt zapamietany wzgledem obrysu calego modelu: blisko brzegu = stala odleglosc od tego
+  // brzegu (np. wewnetrzna scianka), w srodku = ulamek szerokosci. Zmienisz wymiar w panelu - punkty jada razem z modelem.
+  if (obj && !(cur && cur.tpl === 'free')) {
+    const B = measModelBox();
+    if (B) rec.tb = ['x', 'y', 'z'].map(a => { const lo = B.min[a], hi = B.max[a], L = hi - lo, u = L > 1e-6 ? (P[a] - lo) / L : 0.5; return u < 0.34 ? { m: 0, d: P[a] - lo } : u > 0.66 ? { m: 2, d: hi - P[a] } : { m: 1, f: u }; });
+  }
   // v6.07: widok "Wynik" (albo trafienie nie w klocek) - szukamy najmniejszego klocka, ktorego obrys zawiera punkt
   if (!rec.id && obj && cur && cur.tpl === 'free') {
     const m = [P.x, -P.z, P.y]; let best = null, bv = Infinity;
@@ -9260,7 +9266,21 @@ function measToBlock(o, m) {
   const b = measLocalBB(P.L), sz3 = b.size;
   return q.map((v, i) => sz3[i] > 1e-6 ? (v - b.mn[i]) / sz3[i] : 0.5);
 }
+const MEAS_MB = { root: null, n: -1, box: null, t: 0 };
+function measModelBox() {   // obrys modelu (bez stolu), liczony od nowa tylko gdy model sie przebudowal
+  const ms = v3ModelMeshes();
+  if (MEAS_MB.root === v3.root && MEAS_MB.n === ms.length && MEAS_MB.ver === v3.root && MEAS_MB.ids === ms.map(m => m.id).join(',')) return MEAS_MB.box;
+  if (!ms.length) return null;
+  const B = new THREE.Box3(); for (const m of ms) B.expandByObject(m);
+  Object.assign(MEAS_MB, { root: v3.root, n: ms.length, ver: v3.root, ids: ms.map(m => m.id).join(','), box: B });
+  return B;
+}
 function measWorld(rec) {
+  if (rec.tb && !(cur && cur.tpl === 'free')) {
+    const B = measModelBox();
+    if (B) { const v = ['x', 'y', 'z'].map((a, i) => { const t = rec.tb[i], lo = B.min[a], hi = B.max[a]; return t.m === 0 ? lo + t.d : t.m === 2 ? hi - t.d : lo + t.f * (hi - lo); }); rec.W = new THREE.Vector3(v[0], v[1], v[2]); }
+    return rec.W;
+  }
   if (rec.id && rec.u && cur && cur.tpl === 'free') {
     const o = freeObj(rec.id);
     if (o) {

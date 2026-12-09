@@ -764,7 +764,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.13</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.14</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -1365,9 +1365,13 @@ function vaseBuild(v) {
       const c = Math.cos(lf.tilt), s = Math.sin(lf.tilt);
       // (x,y) liscia -> (kat, z) na sciance
       const toW = (x, y) => { const xx = x - L / 2, w = xx * c - y * s, u = xx * s + y * c; return [lf.th + u / lf.R, lf.zc + w]; };
+      // v6.14: odcinki dzielone co ok. 0,8 mm - pasek idzie po falach i skrecie, a nie na skroty przez scianke do srodka
       for (const ln of lines) for (let k = 0; k + 1 < ln.length; k++) {
-        const [tA, zA] = toW(ln[k][0], ln[k][1]), [tB, zB] = toW(ln[k + 1][0], ln[k + 1][1]);
-        ribbon(RIB, tA, zA, tB, zB, lw, dep);
+        const x0 = ln[k][0], y0 = ln[k][1], x1 = ln[k + 1][0], y1 = ln[k + 1][1], m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.8));
+        for (let q = 0; q < m; q++) {
+          const [tA, zA] = toW(x0 + (x1 - x0) * q / m, y0 + (y1 - y0) * q / m), [tB, zB] = toW(x0 + (x1 - x0) * (q + 1) / m, y0 + (y1 - y0) * (q + 1) / m);
+          ribbon(RIB, tA, zA, tB, zB, lw, dep);
+        }
       }
     }
   }
@@ -1376,12 +1380,17 @@ function vaseBuild(v) {
     const a = P3(tA, zA, 0), b = P3(tB, zB, 0); let dx = b[0] - a[0], dy = b[1] - a[1], dzz = b[2] - a[2];
     const len = Math.hypot(dx, dy, dzz); if (len < 1e-4) return;
     dx /= len; dy /= len; dzz /= len;
-    const tm = (tA + tB) / 2, nx = Math.cos(tm), ny = Math.sin(tm);   // normalna ~ promien
-    let sx = dy * 0 - dzz * ny, sy = dzz * nx - dx * 0, sz = dx * ny - dy * nx; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+    const tm = (tA + tB) / 2, zm = (zA + zB) / 2;
+    // v6.14: prawdziwa normalna sciany (przy falach i skrecie sciana nie jest prostopadla do promienia)
+    const S0 = P3(tm, zm, 0), St = P3(tm + 0.002, zm, 0), Sz = P3(tm, zm + 0.2, 0);
+    let nx = (St[1] - S0[1]) * (Sz[2] - S0[2]) - (St[2] - S0[2]) * (Sz[1] - S0[1]), ny = (St[2] - S0[2]) * (Sz[0] - S0[0]) - (St[0] - S0[0]) * (Sz[2] - S0[2]), nz0 = (St[0] - S0[0]) * (Sz[1] - S0[1]) - (St[1] - S0[1]) * (Sz[0] - S0[0]);
+    { const l = Math.hypot(nx, ny, nz0) || 1; nx /= l; ny /= l; nz0 /= l; if (nx * Math.cos(tm) + ny * Math.sin(tm) < 0) { nx = -nx; ny = -ny; nz0 = -nz0; } }
+    const inD = Math.min(0.5, wall * 0.35);
+    let sx = dy * nz0 - dzz * ny, sy = dzz * nx - dx * nz0, sz = dx * ny - dy * nx; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
     const e = lw / 2, h = lw / 2;   // przedluzenie na laczeniach
     const A = [a[0] - dx * e, a[1] - dy * e, a[2] - dzz * e], B = [b[0] + dx * e, b[1] + dy * e, b[2] + dzz * e];
-    const Q = (p, ss, rr) => [p[0] + sx * ss + nx * rr, p[1] + sy * ss + ny * rr, p[2] + sz * ss];
-    const c = [Q(A, -h, -0.5), Q(A, h, -0.5), Q(B, h, -0.5), Q(B, -h, -0.5), Q(A, -h, dep), Q(A, h, dep), Q(B, h, dep), Q(B, -h, dep)];
+    const Q = (p, ss, rr) => [p[0] + sx * ss + nx * rr, p[1] + sy * ss + ny * rr, p[2] + sz * ss + nz0 * rr];
+    const c = [Q(A, -h, -inD), Q(A, h, -inD), Q(B, h, -inD), Q(B, -h, -inD), Q(A, -h, dep), Q(A, h, dep), Q(B, h, dep), Q(B, -h, dep)];
     const F = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
     const tri = []; for (const q of F) tri.push(c[q[0]], c[q[1]], c[q[2]]);
     if (volOf(tri) < 0) for (let k = 0; k < tri.length; k += 3) { const t2 = tri[k + 1]; tri[k + 1] = tri[k + 2]; tri[k + 2] = t2; }

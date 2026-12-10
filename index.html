@@ -764,7 +764,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.17</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.18</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -6169,7 +6169,8 @@ function renderFreePanel() {
     h += `<div class="pgh sub">Położenie (mm)</div>` + freeNum('x', 'X (w prawo)', o.x) + freeNum('y', 'Y (do tyłu)', o.y) + freeNum('z', 'Z (nad stołem)', o.z) + `<div class="pf"><span>&nbsp;</span><button type="button" class="btn sm" data-act="bed" title="Postaw na stole (Z = 0)">&#8615; Na stół</button></div>`;
     h += `<div class="pgh sub">Wymiary (mm)</div>`;
     { const L0 = FREE_FIXED[o.type] ? freeLocal(o) : null, val = (k) => freeFixed(o, k) ? L0[k] : o[k];
-      h += freeNum('w', o.type === 'hook' ? 'Wysięg X' : o.type === 'angle' ? 'Długość X' : 'Szerokość X', val('w'), 0.5, freeFixed(o, 'w')) + freeNum('d', o.type === 'angle' ? 'Stopka Y' : o.type === 'clip' || o.type === 'hook' ? 'Szerokość Y' : 'Głębokość Y', val('d'), 0.5, freeFixed(o, 'd')) + freeNum('h', o.type === 'text' ? 'Grubość liter' : o.type === 'screw' || o.type === 'insert' ? 'Długość otworu' : o.type === 'nut' ? 'Głębokość gniazda' : o.type === 'led' ? 'Głębokość otworu Z' : 'Wysokość Z', val('h'), 0.5, freeFixed(o, 'h')); }
+      const fx = (k) => freeFixed(o, k) && !(o.type === 'insert' && (k === 'w' || k === 'd'));   // v6.18: wkladka - szerokosc mozna wpisac (zmienia srednice otworu)
+      h += freeNum('w', o.type === 'hook' ? 'Wysięg X' : o.type === 'angle' ? 'Długość X' : 'Szerokość X', val('w'), 0.5, fx('w')) + freeNum('d', o.type === 'angle' ? 'Stopka Y' : o.type === 'clip' || o.type === 'hook' ? 'Szerokość Y' : 'Głębokość Y', val('d'), 0.5, fx('d')) + freeNum('h', o.type === 'text' ? 'Grubość liter' : o.type === 'screw' || o.type === 'insert' ? 'Długość otworu' : o.type === 'nut' ? 'Głębokość gniazda' : o.type === 'led' ? 'Głębokość otworu Z' : 'Wysokość Z', val('h'), 0.5, freeFixed(o, 'h')); }
     if (!FREE_FIXED[o.type]) h += `<label class="pf chk"><input type="checkbox" data-k="lock"${o.lock ? ' checked' : ''}> zachowaj proporcje</label>`;
     if (o.type === 'tpl' || o.type === 'group') { const L0 = freeLocal(o); h += `<div class="pf full"><small>${o.type === 'tpl' ? 'Część z szablonu „' + esc(tplById(o.tpl).name) + '”' : 'Grupa z ' + o.items.length + ' klocków (otwory wycięte)'} - zmiana wymiaru <b>rozciąga</b> całość, razem z otworami. Prawdziwy rozmiar: ${f1(L0.w)} × ${f1(L0.d)} × ${f1(L0.h)} mm <button type="button" class="btn sm" data-act="unscale" style="height:22px;margin-left:4px">przywróć</button></small></div>`; }
     if (['cyl', 'cone', 'tube', 'sphere', 'hemi', 'torus', 'spring'].includes(o.type)) h += freeNum('seg', 'Gładkość (boki)', o.seg, 1, false, 'ilość boków na obwodzie - więcej = gładziej');
@@ -6331,6 +6332,12 @@ function freeInput(el) {
     const x = parseFloat(String(el.value).replace(',', '.')); if (!isFinite(x)) return;
     const lim = { sd: [0.8, 30], nt: [0.05, 3], ncov: [0.2, 10], nbot: [0.2, 20], ib: [1, 20], il: [0.5, 60], turns: [0.5, 100], bs: [0, 50], br: [0, 100], sr: [0, 200], pd: [0, 60], px: [1, 500], py: [1, 500], ur: [0, 1], lang: [10, 359], ln: [1, 200], lp: [1, 300], lrow: [1, 50], llen: [1, 2000], lclr: [0, 1], cell: [1.5, 60], web: [0.6, 30], rmod: [0.3, 10], kn: [3, 31], hclr: [0.1, 1.5], barb: [0.3, 4], fil: [0, 500], tm: [3, 60], pitch: [0, 10], blen: [1, 400], clr: [0, 1], t2: [6, 200], rad: [0, 500], cab: [1, 200], teeth: [6, 200], bore: [0, 500], tdep: [0, 100], w: [0.1, 1000], d: [0.1, 1000], h: [0.1, 1000], seg: [3, 128], sides: [3, 64], top: [0, 100], wall: [0.4, 100], th: [2, 200], rx: [-360, 360], ry: [-360, 360], rz: [-360, 360] }[k] || [-2000, 2000];
     const v = clamp(x, lim[0], lim[1]);
+    if (o.type === 'insert' && (k === 'w' || k === 'd')) {   // v6.18: szerokosc otworu na wkladke = srednica otworu + skos na wejsciu
+      const ch = Math.min(0.6, clamp(o.il || 6, 0.5, 60) / 3); o.ib = +clamp(v - 2 * ch, 1, 20).toFixed(2); freeFixSync(o);
+      const other = document.querySelector('#frBody input[data-k="' + (k === 'w' ? 'd' : 'w') + '"]'), ibI = document.querySelector('#frBody input[data-k="ib"]');
+      if (other) other.value = +(+o.w).toFixed(2); if (ibI) ibI.value = o.ib;
+      clearTimeout(frInT); frInT = setTimeout(() => { markDirty(); rebuild(false); }, 120); return;
+    }
     if (o.type === 'gear' && (k === 'w' || k === 'd')) { o.w = o.d = v; freeSyncInputs(); clearTimeout(frInT); frInT = setTimeout(() => { markDirty(); rebuild(false); }, 120); return; }
     if (o.lock && ['w', 'd', 'h'].includes(k) && o[k] > 0) { const f = v / o[k]; for (const q of ['w', 'd', 'h']) if (q !== k) o[q] = +(o[q] * f).toFixed(3); freeSyncInputs(); }
     o[k] = v;

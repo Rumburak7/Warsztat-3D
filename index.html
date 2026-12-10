@@ -764,7 +764,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.16</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.17</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -5618,10 +5618,12 @@ function freeCompute(full) {
   }
   // kilka kolorow: gdzie bryly roznych kolorow na siebie zachodza (np. napis wlozony w pokrywe), wygrywa mniejsza bryla -
   // z wczesniejszego koloru wycinamy to miejsce; inaczej napis siedzi "w srodku" pokrywy, slicer go nie widzi i zglasza bledy siatki
+  // v6.17: kolejnosc kolorow (najwiekszy pierwszy) ZAWSZE taka sama - w podgladzie i przy pobieraniu;
+  // wczesniej podglad mial kolejnosc dodawania klockow, a plik - wg objetosci, wiec klik w "Kolor: X" pobieral inny kolor
+  const vol = new Map(); for (const [c, T] of byColor) vol.set(c, Math.abs(G.volume(T)));
+  const order = [...byColor.keys()].sort((a, b) => vol.get(b) - vol.get(a) || (a < b ? -1 : a > b ? 1 : 0));
   if (byColor.size > 1 && !FR.drag && full) {   // tylko przy pobieraniu plikow (v5.60); w trakcie pracy bez tego - szybko
     // mniejsza bryla wygrywa (napis, wstawka) - wycinamy ja z wiekszej (pokrywa), niezaleznie od kolejnosci dodania klockow
-    const vol = new Map(); for (const [c, T] of byColor) vol.set(c, Math.abs(G.volume(T)));
-    const order = [...byColor.keys()].sort((a, b) => vol.get(b) - vol.get(a));
     for (let i = 0; i < order.length - 1; i++) {
       // tylko male wstawki (napis, logo: ponizej 1/4 objetosci) - dwa duze klocki w roznych kolorach zostaja jak sa (szybko)
       const A = byColor.get(order[i]), ba = G.bbox(A), later = [];
@@ -5638,9 +5640,9 @@ function freeCompute(full) {
       // wycinamy tylko w poblizu wstawki (subtractLocal) - pelne CSG duzych siatek (np. wczytany 3MF: znak + napis) liczylo sie minutami
       try { const r = CSG.subtractLocal(A, later, 8000); if (r.ok && r.T.length && r.T.length < (A.length + later.length) * 4) byColor.set(order[i], r.T); else if (!r.ok) stat.slowCol = true; } catch (e) { /* zostaje bez wycinania */ }
     }
-    // kolejnosc czesci: najwieksza pierwsza (w 3MF = filament 1), napisy i wstawki dalej (filament 2, 3...)
-    const nb = order.map(c => [c, byColor.get(c)]); byColor.clear(); for (const [c, T] of nb) byColor.set(c, T);
   }
+  // kolejnosc czesci: najwieksza pierwsza (w 3MF = filament 1), napisy i wstawki dalej (filament 2, 3...)
+  if (byColor.size > 1) { const nb = order.map(c => [c, byColor.get(c)]); byColor.clear(); for (const [c, T] of nb) byColor.set(c, T); }
   // domkniecie siatek (T-zlacza po wycinaniu/sklejaniu) - inaczej Creality Print potrafi zgubic kawalki modelu
   // (domykanie siatki robimy dopiero przy zapisie pliku - exportFix; w podgladzie zbedne, a przy duzych modelach spowalnialo przesuwanie)
   for (const T of byColor.values()) T._fix = true;
@@ -8730,10 +8732,13 @@ document.getElementById('parts').addEventListener('click', e => {
   const b = e.target.closest('[data-3mf],[data-stl],[data-mf1],#btnPlate,#btnZipAll,.cutBtn'); if (!b) return;
   if (!(cur && cur.tpl === 'free' && FR.cache && FR.cache.colors > 1 && !FR.cache.colOk)) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  const sel = b.id ? '#' + b.id : ['3mf', 'stl', 'mf1', 'cut'].map(k => b.dataset[k] != null ? `[data-${k}="${CSS.escape(b.dataset[k])}"]` : '').find(Boolean) || '';
+  let sel = b.id ? '#' + b.id : ['3mf', 'stl', 'mf1', 'cut'].map(k => b.dataset[k] != null ? `[data-${k}="${CSS.escape(b.dataset[k])}"]` : '').find(Boolean) || '';
+  // v6.17: zapamietaj, KTORA czesc (nazwa + kolor), a nie tylko jej numer na liscie
+  const k1 = b.dataset.stl != null ? 'stl' : b.dataset.mf1 != null ? 'mf1' : null, ex0 = built.parts.filter(p => !p.ghost), was = k1 ? ex0[+b.dataset[k1]] : null;
   toast('Wycinam kolory do pliku…', 1500);
   setTimeout(() => {
     try { freeCompute(true); rebuild(false, true); } catch (er) { console.error(er); }
+    if (was) { const ex = built.parts.filter(p => !p.ghost), ni = ex.findIndex(p => p.name === was.name && String(p.color).toLowerCase() === String(was.color).toLowerCase()); if (ni >= 0) sel = `[data-${k1}="${ni}"]`; }
     const nb = sel && $('#parts').querySelector(sel); if (nb) nb.click();
   }, 40);
 }, true);

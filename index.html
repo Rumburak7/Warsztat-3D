@@ -764,7 +764,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.21</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.22</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -5436,7 +5436,9 @@ function meshOpenEdges(T) {
   let n = 0; for (const c of E.values()) if (c % 2) n++; return n;
 }
 function freeJoin(L, stat) {
-  { const S = []; for (const T of L) { const P = T.length / 3 <= 30000 ? splitShells(T) : [T]; for (const q of P) S.push(q); } L = S; }
+  // v6.22: dzielimy na osobne bryly tylko wtedy, gdy podzial jest czysty (same zamkniete bryly). Siatka z drobnymi bledami
+  // (np. kolnierz pokrywy z szablonu) rozpadala sie na ~140 kawalkow scianek i sklejanie zostawialo z pokrywy pusta grupe
+  { const S = []; for (const T of L) { let P = T.length / 3 <= 30000 ? splitShells(T) : [T]; if (P.length > 1 && P.some(q => shellVol(q) <= 0)) P = [T]; for (const q of P) S.push(q); } L = S; }
   if (L.length < 2) return L.slice();
   const bbs = L.map(T => G.bbox(T)), grp = L.map((_, i) => i);
   const fnd = (i) => { while (grp[i] !== i) i = grp[i] = grp[grp[i]]; return i; };
@@ -5461,6 +5463,8 @@ function freeJoin(L, stat) {
           if (M.length > n * 6 || performance.now() - t0 > 4000) { M = null; if (stat) stat.slowJoin = true; break; }
         }
         if (M) { R = CSG.toTris(M); if (!R.length) R = null; }
+        // v6.22: kontrola - sklejone nie moze byc mniejsze od najwiekszej bryly ani "na minusie"; inaczej zostawiamy bryly bez sklejania
+        if (R) { const vR = shellVol(R), vMax = Math.max(...lst.map(T => Math.abs(shellVol(T)))); if (!(vR > vMax * 0.98)) { R = null; if (stat) stat.slowJoin = true; } }
       } catch (e) { R = null; }
     } else if (stat) stat.slowJoin = true;
     if (R) { out.push(R); if (stat) stat.joined = (stat.joined || 0) + lst.length; } else for (const T of lst) out.push(T);

@@ -764,7 +764,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.27</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.28</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -991,7 +991,13 @@ const G = {
     const O = (a) => M(R - R * Math.cos(a), R - R * Math.sin(a)), I = (a) => M(R - ri * Math.cos(a), R - ri * Math.sin(a));
     // v6.27: gdy srodek ma ostry rog - JEDNA bryla (wachlarz od wewnetrznego rogu), a nie pierscien + osobne kliny.
     // Osobne, nachodzace na siebie kawalki przy laczeniu w grupe gubily kliny i rog w srodku robil sie zaokraglony.
-    if (ri > 0.01 && t < R) { const P = [M(t, t), M(t, R)]; for (let k = 0; k <= N; k++) P.push(O(Math.PI / 2 * k / N)); P.push(M(R, t)); G.prismZ(T, P, z0, z1); return T; }
+    if (ri > 0.01 && t < R) {
+      let P = [M(t, t), M(t, R)]; for (let k = 0; k <= N; k++) P.push(O(Math.PI / 2 * k / N)); P.push(M(R, t));
+      // v6.28: wachlarz MUSI isc od wewnetrznego rogu (pierwszy punkt). W lustrzanych rogach (sx*sy < 0) prismZ odwracal kolejnosc
+      // i wachlarz szedl od innego punktu - w dwoch rogach wychodzil skos zamiast ostrego kata. Odwracamy sami, zostawiajac rog na poczatku.
+      if (sx * sy < 0) P = [P[0]].concat(P.slice(1).reverse());
+      G.prismZ(T, P, z0, z1); return T;
+    }
     for (let k = 0; k < N; k++) {
       const a = Math.PI / 2 * k / N, b = Math.PI / 2 * (k + 1) / N;
       G.prismZ(T, [M(R, R), O(a), O(b)], z0, z1);

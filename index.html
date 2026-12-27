@@ -764,7 +764,7 @@ ul.bom{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)} ul.bom li{ma
 <body>
 <div id="app">
   <div class="bar">
-    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.25</small></span></div>
+    <div class="brand"><img src="icon-192.png" alt=""><span>Warsztat 3D<small class="author">autor Adam Bryks 2026 · v6.26</small></span></div>
     <div class="menuWrap"><button class="btn" id="btnModels" title="Zapisane modele">&#128193; Moje modele &#9662;</button><div class="menu" id="mMenu" hidden></div></div>
     <button class="btn" id="btnLib" title="Magazyn obiektów 3D - Twoje pliki STL / 3MF / STEP z obrazkami, opisem i statusem">&#128230; Magazyn 3D</button>
     <input class="name" id="mName" value="" title="Nazwa modelu">
@@ -1723,8 +1723,9 @@ const TPLS = [
       if (w === 'f' || w === 'b') { const c = oX / 2, yF = w === 'f' ? y0 + 0.01 : y1 - 0.01, sg = w === 'f' ? -1 : 1; G.prism(Ld, [[yF, zA], [yF, zB], [yF + sg * bb, zM]], c - L / 2, c + L / 2); }
       else { const c = oY / 2, xF = w === 'l' ? x0 + 0.01 : x1 - 0.01, sg = w === 'l' ? -1 : 1, P = []; G.prism(P, [[xF, zA], [xF, zB], [xF + sg * bb, zM]], c - L / 2, c + L / 2); for (let i = 0; i < P.length; i += 3) Ld.push([P[i][1], P[i][0], P[i][2]], [P[i + 2][1], P[i + 2][0], P[i + 2][2]], [P[i + 1][1], P[i + 1][0], P[i + 1][2]]); }
     }
-    // kolnierz: przy zaokraglonych rogach pudelka (srodek tez zaokraglony, promien R - t) rogi kolnierza tez zaokraglone - inaczej rog kolnierza wchodzi w scianke
-    const Ro = R - t - gap, cc = Ro > 0.05 ? Math.max(lipT, Ro) : 0;
+    // v6.26: srodek pudelka ma ostre rogi (zaokraglony jest tylko zewnetrzny brzeg), wiec kolnierz pokrywy tez ma ostre rogi -
+    // wczesniej rogi kolnierza byly zaokraglone (R - t) i pokrywa w rogach nie pasowala, trzeba bylo je recznie scinac
+    const Ro = R - t - gap, cc = 0;
     G.wall(Ld, 'x', x0 + cc, x1 - cc, y0, y0 + lipT, lth - 0.01, lth + lipH, cut('f'));
     G.wall(Ld, 'x', x0 + cc, x1 - cc, y1 - lipT, y1, lth - 0.01, lth + lipH, cut('b'));
     G.wall(Ld, 'y', y0 + (cc || lipT), y1 - (cc || lipT), x0, x0 + lipT, lth - 0.01, lth + lipH, cut('l'));
